@@ -6,15 +6,15 @@ SchoolOS is a complete school management platform for Indian K-12 schools. It co
 
 ---
 
-## What's inside (Phase 1)
+## What's inside (Phase 2)
 
 | Piece | What it does |
 |-------|-------------|
-| **backend/** | NestJS 11 REST API — authentication, multi-tenancy, RBAC, audit |
-| **frontend/** | Next.js 15 web app — login, OTP, dashboard shell |
+| **backend/** | NestJS 11 REST API — authentication, multi-tenancy, RBAC, academics module |
+| **frontend/** | Next.js 15 web app — login, OTP, dashboard shell, academics UI |
 | **PostgreSQL 16** | Primary database (one DB, school-scoped queries) |
 | **Redis 7** | Cache, session store, BullMQ job queues |
-| **Nginx** | Reverse proxy for production |
+| **Nginx** | Reverse proxy for production Docker stack |
 
 ---
 
@@ -24,12 +24,54 @@ SchoolOS is a complete school management platform for Indian K-12 schools. It co
 |------|----------------|
 | Docker Desktop | 24+ |
 | Docker Compose | v2 (bundled with Docker Desktop) |
-| Node.js | 22 LTS (only needed if running without Docker) |
+| Node.js | 22 LTS |
 | pnpm | 9+ (`npm install -g pnpm`) |
 
 ---
 
-## Quick Start — Docker (recommended)
+## Quick Start — Replit (zero-config)
+
+If you're running this project on Replit, everything is managed by a single startup script. No manual steps needed.
+
+### What `start.sh` does automatically
+
+1. Starts Redis (daemonized on port 6379)
+2. Compiles the NestJS backend (only if `dist/` is missing)
+3. Runs all pending database migrations
+4. Starts the backend API on **port 3001**
+5. Starts the Next.js frontend on **port 5000**
+6. Pre-warms the frontend pages so the first browser request is instant
+
+### Services after startup
+
+| Service | URL |
+|---------|-----|
+| Web app | Port 5000 (Replit preview pane) |
+| API | Port 3001 — `http://localhost:3001/v1/healthz` |
+| Redis | `localhost:6379` |
+
+### Seed development data (first time only)
+
+```bash
+cd backend
+pnpm run seed
+```
+
+This creates:
+- A demo school (`slug: demo`)
+- A super-admin user
+
+**Login credentials:**
+```
+Email:    admin@demo.schoolos.com
+Password: Admin@123
+```
+
+When you log in, a 6-digit OTP is printed to the backend console log. Copy it and enter it on the OTP screen.
+
+---
+
+## Quick Start — Docker (recommended for local dev)
 
 ### 1. Clone and configure
 
@@ -85,17 +127,13 @@ pnpm schoolos:migrate
 pnpm schoolos:seed
 ```
 
-This creates:
-- A demo school (`slug: demo`)
-- A super-admin user
-
 **Login credentials:**
 ```
 Email:    admin@demo.schoolos.com
 Password: Admin@123
 ```
 
-When you log in you'll receive a 6-digit OTP in the **API server console** (development mode). Copy it and enter it on the OTP page.
+When you log in you'll receive a 6-digit OTP in the **API server console** (development mode).
 
 ### 5. Open the app
 
@@ -127,23 +165,57 @@ docker compose -f docker/docker-compose.dev.yml down -v
 
 ---
 
-## Running without Docker (local development)
+## Running without Docker (bare metal)
 
-You still need PostgreSQL 16 and Redis 7 running locally.
+You need PostgreSQL 16 and Redis 7 running locally. Then use the unified startup script:
 
 ```bash
-# Install dependencies
-cd backend && pnpm install
-cd ../frontend && pnpm install
+# One command starts everything
+bash start.sh
+```
 
-# Start the API (in backend/)
-pnpm dev
+Or start services individually:
 
-# Start the web app (in frontend/)
-pnpm dev
+```bash
+# Install dependencies (first time)
+cd backend && pnpm install && cd ..
+cd frontend && pnpm install && cd ..
+
+# Start Redis (if not already running)
+redis-server --daemonize yes
+
+# Run migrations
+cd backend && pnpm run migration:run && cd ..
+
+# Start the API (port 3001)
+cd backend
+TS_NODE_PROJECT=tsconfig.paths.json node -r tsconfig-paths/register dist/main.js
+
+# Start the web app (port 5000, in a separate terminal)
+cd frontend
+PORT=5000 pnpm run dev
 ```
 
 Environment variables must be set in `backend/.env` and `frontend/.env.local`.
+
+### Port reference (bare metal / Replit)
+
+| Service | Port |
+|---------|------|
+| Frontend (Next.js) | 5000 |
+| Backend (NestJS) | 3001 |
+| Redis | 6379 |
+| PostgreSQL | 5432 |
+
+---
+
+## Rebuilding the backend after code changes
+
+```bash
+cd backend
+rm -rf dist/
+./node_modules/.bin/tsc -p tsconfig.build.json
+```
 
 ---
 
@@ -152,8 +224,13 @@ Environment variables must be set in `backend/.env` and `frontend/.env.local`.
 SchoolOS is multi-tenant. Every API request must identify which school it belongs to. In development you can use the `X-School-ID` header:
 
 ```bash
+# Docker/local (port 4000)
 curl -H "X-School-ID: <uuid-from-seed-output>" \
      http://localhost:4000/v1/healthz
+
+# Replit/bare metal (port 3001)
+curl -H "X-School-ID: <uuid-from-seed-output>" \
+     http://localhost:3001/v1/healthz
 ```
 
 In production, tenants are resolved via subdomain (`school-slug.schoolos.com`).
@@ -187,11 +264,13 @@ The production stack adds Nginx as a reverse proxy with TLS termination. Place y
 
 | Problem | Fix |
 |---------|-----|
+| 502 on first page load | The startup script pre-warms pages — restart the workflow and wait for "Pre-warm done" in logs |
 | Port already in use | Change port in `.env` and `docker-compose.dev.yml` |
-| OTP not appearing | Check `docker logs schoolos_api` |
+| OTP not appearing | Check backend console / `docker logs schoolos_api` |
 | DB connection error | Wait for Postgres health check (`docker ps` → healthy) |
-| `pnpm schoolos:migrate` fails | Ensure `DATABASE_URL` in `.env` matches compose config |
+| `migration:run` fails | Ensure `DATABASE_URL` in `.env` matches your DB config |
 | Hot-reload not working | Ensure volume mounts in compose are correct; try `docker compose restart api` |
+| Backend changes not applied | Run the rebuild command above, then restart the workflow |
 
 ---
 
@@ -199,12 +278,18 @@ The production stack adds Nginx as a reverse proxy with TLS termination. Place y
 
 ```
 schoolos/
-├── backend/          NestJS 11 API (port 4000)
-├── frontend/         Next.js 15 web app (port 3000)
-├── docker/           Docker Compose files + Nginx config
-├── documentation/    Architecture & coding guidelines
-├── Progress-track/   Agent run logs + developer reference doc
-└── .env.example      All required env vars documented
+├── backend/              NestJS 11 API (port 3001 bare-metal / 4000 Docker)
+│   ├── src/modules/      Feature modules (auth, academics, students, …)
+│   ├── src/database/     Migrations, seeds, TypeORM config
+│   └── dist/             Compiled output (generated — do not commit)
+├── frontend/             Next.js 15 web app (port 5000 bare-metal / 3000 Docker)
+│   └── src/app/          App Router pages and layouts
+├── docker/               Docker Compose files + Nginx config
+├── documentation/        Architecture, coding guidelines, module design docs
+│   └── modules-docs/     Per-module design documents (academics, students, …)
+├── Progress-track/       Agent run logs + developer reference
+├── start.sh              Unified startup script (Replit / bare-metal)
+└── .env.example          All required env vars documented
 ```
 
 ---
