@@ -36,6 +36,7 @@ REDIS_HOST = "localhost"
 REDIS_PORT = "6379"
 REDIS_URL = "redis://localhost:6379"
 DATABASE_PASSWORD = "password"
+NEXT_PUBLIC_SCHOOL_ID = "da822d3a-b32c-4304-ad6a-93012295f0dd"
 
 [workflows]
 runButton = "Project"
