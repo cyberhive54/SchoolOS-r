@@ -13,8 +13,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *   - All PKs are UUID
  *   - All timestamps use TIMESTAMPTZ (timezone-aware)
  */
-export class InitialSchema001 implements MigrationInterface {
-  name = 'InitialSchema001';
+export class InitialSchema1710000000001 implements MigrationInterface {
+  name = 'InitialSchema1710000000001';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     // ── schools ──────────────────────────────────────────────────────────────

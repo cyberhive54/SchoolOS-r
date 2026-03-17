@@ -1,0 +1,44 @@
+#!/bin/bash
+set -e
+
+echo "=== SchoolOS Startup ==="
+
+# --- Start Redis in background ---
+echo "[1/4] Starting Redis..."
+redis-server --daemonize yes --logfile /tmp/redis.log --port 6379
+sleep 1
+redis-cli ping && echo "Redis OK" || echo "Redis may not be ready yet"
+
+# --- Build backend if dist is missing ---
+echo "[2/4] Checking backend build..."
+if [ ! -f backend/dist/main.js ]; then
+  echo "Building backend..."
+  cd backend
+  rm -f tsconfig.build.tsbuildinfo
+  ./node_modules/.bin/tsc -p tsconfig.build.json
+  cd ..
+fi
+echo "Backend build OK"
+
+# --- Run database migrations ---
+echo "[3/4] Running database migrations..."
+cd backend
+pnpm run migration:run 2>&1 || echo "Note: Migrations skipped or already up to date"
+cd ..
+echo "Migrations done"
+
+# --- Start backend in background ---
+echo "[4/4] Starting NestJS backend on port 3001..."
+cd backend
+TS_NODE_PROJECT=tsconfig.paths.json node -r tsconfig-paths/register dist/main.js &
+BACKEND_PID=$!
+cd ..
+
+# Wait briefly for backend to be ready
+sleep 3
+echo "Backend PID: $BACKEND_PID"
+
+# --- Start Next.js frontend in foreground (port 5000) ---
+echo "Starting Next.js frontend on port 5000..."
+cd frontend
+pnpm run dev

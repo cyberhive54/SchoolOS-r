@@ -2,9 +2,9 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   output: 'standalone',
-  experimental: {
-    turbo: {},
-  },
+  turbopack: {},
+  allowedDevOrigins: ['*'],
+  outputFileTracingRoot: '/home/runner/workspace/frontend',
 };
 
 export default nextConfig;

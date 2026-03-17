@@ -4,9 +4,9 @@
   "private": true,
   "description": "SchoolOS NestJS API Server — standalone deployable",
   "scripts": {
-    "build": "nest build",
+    "build": "rm -f tsconfig.build.tsbuildinfo && tsc -p tsconfig.build.json",
     "dev": "nest start --watch",
-    "start": "node dist/main.js",
+    "start": "node -r tsconfig-paths/register dist/main.js",
     "typecheck": "tsc -p tsconfig.typecheck.json",
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
@@ -74,5 +74,12 @@
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.4.5"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@nestjs/core",
+      "bcrypt",
+      "msgpackr-extract"
+    ]
   }
 }

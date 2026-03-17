@@ -12,8 +12,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *   - Admin UI to browse all available permissions
  *   - Future per-school permission customization
  */
-export class PermissionsTable002 implements MigrationInterface {
-  name = 'PermissionsTable002';
+export class PermissionsTable1710000000002 implements MigrationInterface {
+  name = 'PermissionsTable1710000000002';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
