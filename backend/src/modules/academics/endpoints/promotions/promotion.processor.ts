@@ -1,5 +1,6 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Job } from 'bullmq';
 import { PROMOTION_QUEUE } from './service';
 
@@ -28,6 +29,10 @@ export interface PromotionJobResult {
 export class PromotionProcessor extends WorkerHost {
   private readonly logger = new Logger(PromotionProcessor.name);
 
+  constructor(private readonly eventEmitter: EventEmitter2) {
+    super();
+  }
+
   async process(job: Job<PromotionJobPayload>): Promise<PromotionJobResult> {
     this.logger.log(`Processing promotion job ${job.id} for school ${job.data.school_id}`);
 
@@ -39,15 +44,26 @@ export class PromotionProcessor extends WorkerHost {
       errors: [],
     };
 
-    for (const item of job.data.promotions) {
+    for (let i = 0; i < job.data.promotions.length; i++) {
+      const item = job.data.promotions[i];
       try {
         if (item.status === 'promoted') result.promoted++;
         else if (item.status === 'detained') result.detained++;
         else if (item.status === 'transferred_out') result.transferred_out++;
 
-        await job.updateProgress(Math.round(
-          ((job.data.promotions.indexOf(item) + 1) / job.data.promotions.length) * 100,
-        ));
+        this.eventEmitter.emit('student.promoted', {
+          school_id: job.data.school_id,
+          student_id: item.student_id,
+          from_class_section_id: item.from_class_section_id,
+          to_class_section_id: item.to_class_section_id,
+          status: item.status,
+          from_academic_year_id: job.data.from_academic_year_id,
+          to_academic_year_id: job.data.to_academic_year_id,
+          actor_id: job.data.actor_id,
+          job_id: job.id,
+        });
+
+        await job.updateProgress(Math.round(((i + 1) / job.data.promotions.length) * 100));
       } catch (err) {
         result.failed++;
         result.errors.push({

@@ -167,10 +167,46 @@ export class ClassSectionsService {
     }
   }
 
-  async removeSubjectTeacher(id: string, assignmentId: string, user: AuthUser): Promise<void> {
-    const item = await this.tsaRepo.findOne({ where: { id: assignmentId, school_id: user.school_id, class_section_id: id } });
-    if (!item) throw new NotFoundException({ error: { code: 'NOT_FOUND', message: 'Assignment not found.' } });
+  /**
+   * Remove a subject teacher assignment by subject_id (not the assignment's own UUID).
+   * The `subjectIdOrAssignmentId` param is interpreted as a subject_id for scoped removal.
+   */
+  async removeSubjectTeacher(id: string, subjectId: string, user: AuthUser): Promise<void> {
+    const item = await this.tsaRepo.findOne({
+      where: { school_id: user.school_id, class_section_id: id, subject_id: subjectId },
+    });
+    if (!item) {
+      throw new NotFoundException({ error: { code: 'NOT_FOUND', message: 'Assignment not found.' } });
+    }
     await this.tsaRepo.remove(item);
+  }
+
+  /**
+   * Bulk list of all subject-teacher assignments for a school, optionally filtered by academic year.
+   */
+  async listAllSubjectTeachers(
+    schoolId: string,
+    filters: { academic_year_id?: string },
+  ): Promise<{ class_section_id: string; subject_id: string; user_id: string }[]> {
+    const qb = this.tsaRepo
+      .createQueryBuilder('tsa')
+      .where('tsa.school_id = :school_id', { school_id: schoolId });
+
+    if (filters.academic_year_id) {
+      qb.innerJoin(
+        ClassSectionEntity,
+        'cs',
+        'cs.id = tsa.class_section_id AND cs.academic_year_id = :year_id',
+        { year_id: filters.academic_year_id },
+      );
+    }
+
+    const rows = await qb.getMany();
+    return rows.map((r) => ({
+      class_section_id: r.class_section_id,
+      subject_id: r.subject_id,
+      user_id: r.user_id,
+    }));
   }
 
   async getTeachers(id: string, schoolId: string) {

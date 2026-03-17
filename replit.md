@@ -55,6 +55,14 @@ cd backend && pnpm run migration:run
 
 Migration class names MUST end in a numeric timestamp (TypeORM requirement).
 
+| # | Migration | Notes |
+|---|---|---|
+| 001 | Initial schema | schools, users, memberships |
+| 002 | Permissions table | RBAC permission records |
+| 003 | Academics core | years, classes, sections, class_sections, subjects, subject_groups |
+| 004 | Academics assignments | class_section_subjects, class_teacher_assignments, teacher_subject_assignments |
+| 005 | class_sections status | Adds `status` column; DB partial unique index for `academic_years.is_current` per school |
+
 ## Path Aliases
 
 Backend uses TypeScript path aliases:

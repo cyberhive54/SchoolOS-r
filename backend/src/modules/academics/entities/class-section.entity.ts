@@ -39,6 +39,14 @@ export class ClassSectionEntity {
   @Column({ type: 'varchar', length: 50, nullable: true })
   room_no!: string | null;
 
+  @Column({
+    type: 'varchar',
+    length: 20,
+    default: 'active',
+    comment: 'active | archived',
+  })
+  status!: string;
+
   @CreateDateColumn({ type: 'timestamptz' })
   created_at!: Date;
 

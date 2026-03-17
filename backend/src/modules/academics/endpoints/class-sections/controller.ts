@@ -57,6 +57,15 @@ export class ClassSectionsController {
     return this.classSectionsService.findAll(schoolId, { academic_year_id: academicYearId, class_id: classId });
   }
 
+  @Get('subject-teachers')
+  @RequirePermissions(PERMISSIONS.ACADEMICS_CLASS_READ)
+  listAllSubjectTeachers(
+    @CurrentSchool() schoolId: string,
+    @Query('academic_year_id') academicYearId?: string,
+  ) {
+    return this.classSectionsService.listAllSubjectTeachers(schoolId, { academic_year_id: academicYearId });
+  }
+
   @Get(':id')
   @RequirePermissions(PERMISSIONS.ACADEMICS_CLASS_READ)
   findOne(@Param('id') id: string, @CurrentSchool() schoolId: string) {

@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { Users, ChevronDown } from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { Users, ChevronDown, X } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/api-client';
@@ -10,6 +10,8 @@ import { toast } from 'sonner';
 type AcademicYear = { id: string; name: string; is_current: boolean };
 type ClassSection = { id: string; class_id: string; section_id: string; class_name?: string; section_name?: string };
 type Subject = { id: string; name: string; code: string };
+type StaffMember = { user_id: string; first_name: string; last_name: string; email: string; role: string };
+type Assignment = { class_section_id: string; subject_id: string; user_id: string };
 
 const MANAGE_ROLES = ['super_admin', 'admin'];
 
@@ -25,6 +27,80 @@ function SkeletonRow({ cols }: { cols: number }) {
   );
 }
 
+interface TeacherCellProps {
+  classSectionId: string;
+  subject: Subject;
+  staff: StaffMember[];
+  currentAssignment: Assignment | undefined;
+  onAssign: (classSectionId: string, subjectId: string, userId: string) => Promise<void>;
+  onRemove: (classSectionId: string, subjectId: string) => Promise<void>;
+  saving: boolean;
+}
+
+function TeacherCell({ classSectionId, subject, staff, currentAssignment, onAssign, onRemove, saving }: TeacherCellProps) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function onClickOutside(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    if (open) document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, [open]);
+
+  const assigned = staff.find((s) => s.user_id === currentAssignment?.user_id);
+
+  if (saving) {
+    return <span className="text-xs text-slate-400 italic">Saving…</span>;
+  }
+
+  if (assigned) {
+    return (
+      <div className="flex items-center gap-1.5 group/cell">
+        <span className="text-xs font-medium text-slate-700">{assigned.first_name} {assigned.last_name}</span>
+        <button
+          onClick={() => void onRemove(classSectionId, subject.id)}
+          className="opacity-0 group-hover/cell:opacity-100 p-0.5 rounded hover:bg-red-50 text-slate-300 hover:text-red-500 transition-all"
+          title="Remove assignment"
+        >
+          <X size={11} />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="text-xs px-2 py-1 rounded border border-dashed border-slate-300 text-slate-400 hover:border-blue-400 hover:text-blue-600 transition-colors flex items-center gap-1"
+        title={`Assign teacher for ${subject.name}`}
+      >
+        + Assign <ChevronDown size={10} />
+      </button>
+      {open && (
+        <div className="absolute top-7 left-0 z-20 bg-white border border-slate-200 rounded-lg shadow-lg min-w-[160px] max-h-48 overflow-y-auto py-1">
+          {staff.length === 0 ? (
+            <p className="px-3 py-2 text-xs text-slate-400">No teachers found</p>
+          ) : (
+            staff.map((s) => (
+              <button
+                key={s.user_id}
+                onClick={() => { setOpen(false); void onAssign(classSectionId, subject.id, s.user_id); }}
+                className="w-full text-left px-3 py-1.5 text-xs hover:bg-slate-50 text-slate-700 transition-colors"
+              >
+                {s.first_name} {s.last_name}
+                <span className="ml-1 text-slate-400">({s.role})</span>
+              </button>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AssignmentsPage() {
   const { user } = useAuthStore();
   const router = useRouter();
@@ -33,6 +109,8 @@ export default function AssignmentsPage() {
   const [selectedYearId, setSelectedYearId] = useState<string>('');
   const [classSections, setClassSections] = useState<ClassSection[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
 
@@ -58,12 +136,16 @@ export default function AssignmentsPage() {
     }
   }, []);
 
-  const loadSubjects = useCallback(async () => {
+  const loadSubjectsAndStaff = useCallback(async () => {
     try {
-      const data = await apiClient.get<Subject[]>('/academics/subjects');
-      setSubjects(data.data ?? []);
+      const [subjectsRes, staffRes] = await Promise.all([
+        apiClient.get<Subject[]>('/academics/subjects'),
+        apiClient.get<StaffMember[]>('/users/school-members?role=teacher'),
+      ]);
+      setSubjects(subjectsRes.data ?? []);
+      setStaff(staffRes.data ?? []);
     } catch {
-      toast.error('Failed to load subjects.');
+      toast.error('Failed to load subjects or staff.');
     }
   }, []);
 
@@ -82,26 +164,61 @@ export default function AssignmentsPage() {
     }
   }, []);
 
+  const loadAssignments = useCallback(async (yearId: string) => {
+    if (!yearId) return;
+    try {
+      const res = await apiClient.get<Assignment[]>(
+        `/academics/class-sections/subject-teachers?academic_year_id=${yearId}`,
+      );
+      setAssignments(res.data ?? []);
+    } catch {
+      setAssignments([]);
+    }
+  }, []);
+
   useEffect(() => {
-    Promise.all([loadYears(), loadSubjects()]).finally(() => setLoading(false));
-  }, [loadYears, loadSubjects]);
+    Promise.all([loadYears(), loadSubjectsAndStaff()]).finally(() => setLoading(false));
+  }, [loadYears, loadSubjectsAndStaff]);
 
   useEffect(() => {
     if (selectedYearId) {
-      loadClassSections(selectedYearId);
+      Promise.all([loadClassSections(selectedYearId), loadAssignments(selectedYearId)]);
     }
-  }, [selectedYearId, loadClassSections]);
+  }, [selectedYearId, loadClassSections, loadAssignments]);
 
-  const handleAssignTeacher = async (classSectionId: string, subjectId: string, userId: string) => {
-    setSaving(`${classSectionId}-${subjectId}`);
+  const handleAssign = async (classSectionId: string, subjectId: string, userId: string) => {
+    const key = `${classSectionId}-${subjectId}`;
+    setSaving(key);
     try {
       await apiClient.post(
         `/academics/class-sections/${classSectionId}/subject-teachers`,
         { subject_id: subjectId, user_id: userId },
       );
-      toast.success('Teacher assigned successfully.');
+      toast.success('Teacher assigned.');
+      setAssignments((prev) => {
+        const filtered = prev.filter((a) => !(a.class_section_id === classSectionId && a.subject_id === subjectId));
+        return [...filtered, { class_section_id: classSectionId, subject_id: subjectId, user_id: userId }];
+      });
     } catch {
       toast.error('Failed to assign teacher.');
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const handleRemove = async (classSectionId: string, subjectId: string) => {
+    const key = `${classSectionId}-${subjectId}`;
+    setSaving(key);
+    try {
+      await apiClient.delete(
+        `/academics/class-sections/${classSectionId}/subject-teachers/${subjectId}`,
+      );
+      toast.success('Assignment removed.');
+      setAssignments((prev) =>
+        prev.filter((a) => !(a.class_section_id === classSectionId && a.subject_id === subjectId)),
+      );
+    } catch {
+      toast.error('Failed to remove assignment.');
     } finally {
       setSaving(null);
     }
@@ -132,6 +249,12 @@ export default function AssignmentsPage() {
           </div>
         </div>
       </div>
+
+      {staff.length === 0 && !loading && (
+        <div className="mb-4 px-4 py-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800">
+          No teachers found in this school. Add teachers via user management to enable assignments.
+        </div>
+      )}
 
       {loading ? (
         <div className="bg-white rounded-xl border border-slate-200 overflow-auto">
@@ -184,16 +307,20 @@ export default function AssignmentsPage() {
                   {subjects.map((s) => {
                     const key = `${cs.id}-${s.id}`;
                     const isSaving = saving === key;
+                    const assignment = assignments.find(
+                      (a) => a.class_section_id === cs.id && a.subject_id === s.id,
+                    );
                     return (
                       <td key={s.id} className="px-4 py-3">
-                        <button
-                          onClick={() => handleAssignTeacher(cs.id, s.id, 'placeholder')}
-                          disabled={isSaving}
-                          className="text-xs px-2 py-1 rounded border border-dashed border-slate-300 text-slate-400 hover:border-blue-400 hover:text-blue-600 transition-colors disabled:opacity-50"
-                          title={`Assign teacher for ${s.name}`}
-                        >
-                          {isSaving ? 'Saving…' : '+ Assign'}
-                        </button>
+                        <TeacherCell
+                          classSectionId={cs.id}
+                          subject={s}
+                          staff={staff}
+                          currentAssignment={assignment}
+                          onAssign={handleAssign}
+                          onRemove={handleRemove}
+                          saving={isSaving}
+                        />
                       </td>
                     );
                   })}

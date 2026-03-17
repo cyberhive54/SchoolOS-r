@@ -1,16 +1,23 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Pencil, Trash2, ChevronLeft, ChevronDown, ChevronRight } from 'lucide-react';
+import { Plus, Pencil, Trash2, ChevronLeft, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/api-client';
 import { toast } from 'sonner';
+
+interface SubjectItem {
+  id: string;
+  name: string;
+  code: string;
+  type: string;
+}
 
 interface SubjectGroup {
   id: string;
   name: string;
   description: string | null;
-  subjects?: { id: string; name: string; code: string; type: string }[];
+  items?: { subject_id: string; subject: SubjectItem }[];
 }
 
 function SkeletonCard() {
@@ -25,6 +32,7 @@ function SkeletonCard() {
 export default function SubjectGroupsPage() {
   const router = useRouter();
   const [groups, setGroups] = useState<SubjectGroup[]>([]);
+  const [allSubjects, setAllSubjects] = useState<SubjectItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -32,12 +40,18 @@ export default function SubjectGroupsPage() {
   const [form, setForm] = useState({ name: '', description: '' });
   const [saving, setSaving] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [addingSubject, setAddingSubject] = useState<Record<string, boolean>>({});
+  const [selectedSubjectToAdd, setSelectedSubjectToAdd] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await apiClient.get<SubjectGroup[]>('/academics/subject-groups');
-      setGroups(res.data ?? []);
+      const [groupsRes, subjectsRes] = await Promise.all([
+        apiClient.get<SubjectGroup[]>('/academics/subject-groups'),
+        apiClient.get<SubjectItem[]>('/academics/subjects'),
+      ]);
+      setGroups(groupsRes.data ?? []);
+      setAllSubjects(subjectsRes.data ?? []);
     } catch {
       toast.error('Failed to load subject groups');
     } finally {
@@ -79,6 +93,37 @@ export default function SubjectGroupsPage() {
     } catch (e: unknown) {
       toast.error((e as Error).message ?? 'Delete failed');
     }
+  }
+
+  async function handleAddSubject(groupId: string) {
+    const subjectId = selectedSubjectToAdd[groupId];
+    if (!subjectId) { toast.error('Select a subject to add'); return; }
+    setAddingSubject((s) => ({ ...s, [groupId]: true }));
+    try {
+      await apiClient.post(`/academics/subject-groups/${groupId}/subjects`, { subject_id: subjectId });
+      toast.success('Subject added to group');
+      setSelectedSubjectToAdd((s) => ({ ...s, [groupId]: '' }));
+      void load();
+    } catch (e: unknown) {
+      toast.error((e as Error).message ?? 'Failed to add subject');
+    } finally {
+      setAddingSubject((s) => ({ ...s, [groupId]: false }));
+    }
+  }
+
+  async function handleRemoveSubject(groupId: string, subjectId: string) {
+    try {
+      await apiClient.delete(`/academics/subject-groups/${groupId}/subjects/${subjectId}`);
+      toast.success('Subject removed');
+      void load();
+    } catch (e: unknown) {
+      toast.error((e as Error).message ?? 'Failed to remove subject');
+    }
+  }
+
+  function getAvailableSubjects(group: SubjectGroup) {
+    const assignedIds = new Set((group.items ?? []).map((i) => i.subject_id));
+    return allSubjects.filter((s) => !assignedIds.has(s.id));
   }
 
   return (
@@ -129,44 +174,87 @@ export default function SubjectGroupsPage() {
         )
         : (
           <div className="space-y-3">
-            {groups.map((g) => (
-              <div key={g.id} className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
-                <div className="flex items-center gap-3 p-4">
-                  <button onClick={() => setExpanded(expanded === g.id ? null : g.id)} className="p-1 rounded hover:bg-slate-100 transition-colors">
-                    {expanded === g.id ? <ChevronDown size={16} className="text-slate-500" /> : <ChevronRight size={16} className="text-slate-500" />}
-                  </button>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-slate-900">{g.name}</p>
-                    {g.description && <p className="text-xs text-slate-500 mt-0.5 truncate">{g.description}</p>}
+            {groups.map((g) => {
+              const available = getAvailableSubjects(g);
+              const groupSubjects = (g.items ?? []).map((i) => i.subject);
+              return (
+                <div key={g.id} className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
+                  <div className="flex items-center gap-3 p-4">
+                    <button onClick={() => setExpanded(expanded === g.id ? null : g.id)} className="p-1 rounded hover:bg-slate-100 transition-colors">
+                      {expanded === g.id ? <ChevronDown size={16} className="text-slate-500" /> : <ChevronRight size={16} className="text-slate-500" />}
+                    </button>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-slate-900">{g.name}</p>
+                      {g.description && <p className="text-xs text-slate-500 mt-0.5 truncate">{g.description}</p>}
+                    </div>
+                    <span className="text-xs text-slate-400 mr-2">{groupSubjects.length} subjects</span>
+                    <div className="flex items-center gap-1">
+                      <button onClick={() => openEdit(g)} className="p-1.5 rounded hover:bg-slate-100 text-slate-500"><Pencil size={14} /></button>
+                      {deleteId === g.id
+                        ? <span className="flex gap-1 items-center text-xs">
+                            <button onClick={() => void handleDelete(g.id)} className="px-2 py-0.5 bg-red-600 text-white rounded text-xs">Yes</button>
+                            <button onClick={() => setDeleteId(null)} className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded text-xs">No</button>
+                          </span>
+                        : <button onClick={() => setDeleteId(g.id)} className="p-1.5 rounded hover:bg-red-50 text-slate-400 hover:text-red-600"><Trash2 size={14} /></button>
+                      }
+                    </div>
                   </div>
-                  <span className="text-xs text-slate-400 mr-2">{g.subjects?.length ?? 0} subjects</span>
-                  <div className="flex items-center gap-1">
-                    <button onClick={() => openEdit(g)} className="p-1.5 rounded hover:bg-slate-100 text-slate-500"><Pencil size={14} /></button>
-                    {deleteId === g.id
-                      ? <span className="flex gap-1 items-center text-xs">
-                          <button onClick={() => void handleDelete(g.id)} className="px-2 py-0.5 bg-red-600 text-white rounded text-xs">Yes</button>
-                          <button onClick={() => setDeleteId(null)} className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded text-xs">No</button>
-                        </span>
-                      : <button onClick={() => setDeleteId(g.id)} className="p-1.5 rounded hover:bg-red-50 text-slate-400 hover:text-red-600"><Trash2 size={14} /></button>
-                    }
-                  </div>
-                </div>
-                {expanded === g.id && (
-                  <div className="border-t border-slate-50 px-4 py-3 bg-slate-50">
-                    {(g.subjects ?? []).length === 0
-                      ? <p className="text-xs text-slate-400">No subjects in this group yet</p>
-                      : (
-                        <div className="flex flex-wrap gap-2">
-                          {(g.subjects ?? []).map((s) => (
-                            <span key={s.id} className="text-xs bg-white border border-slate-200 text-slate-700 px-2 py-1 rounded-lg font-mono">{s.code} — {s.name}</span>
+
+                  {expanded === g.id && (
+                    <div className="border-t border-slate-50 px-4 py-3 bg-slate-50">
+                      {groupSubjects.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mb-3">
+                          {groupSubjects.map((s) => (
+                            <span
+                              key={s.id}
+                              className="flex items-center gap-1.5 text-xs bg-white border border-slate-200 text-slate-700 px-2.5 py-1 rounded-full group"
+                            >
+                              <span className="font-mono font-medium text-blue-700">{s.code}</span>
+                              <span>{s.name}</span>
+                              <button
+                                onClick={() => void handleRemoveSubject(g.id, s.id)}
+                                className="ml-0.5 text-slate-300 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
+                                title="Remove from group"
+                              >
+                                <X size={11} />
+                              </button>
+                            </span>
                           ))}
                         </div>
-                      )
-                    }
-                  </div>
-                )}
-              </div>
-            ))}
+                      )}
+
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={selectedSubjectToAdd[g.id] ?? ''}
+                          onChange={(e) => setSelectedSubjectToAdd((s) => ({ ...s, [g.id]: e.target.value }))}
+                          className="flex-1 border border-slate-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                          disabled={available.length === 0}
+                        >
+                          <option value="">
+                            {available.length === 0 ? 'All subjects already added' : 'Add a subject…'}
+                          </option>
+                          {available.map((s) => (
+                            <option key={s.id} value={s.id}>{s.code} — {s.name}</option>
+                          ))}
+                        </select>
+                        <button
+                          onClick={() => void handleAddSubject(g.id)}
+                          disabled={!selectedSubjectToAdd[g.id] || addingSubject[g.id]}
+                          className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs text-white font-medium disabled:opacity-50 hover:opacity-90"
+                          style={{ backgroundColor: 'var(--color-primary)' }}
+                        >
+                          <Plus size={12} /> Add
+                        </button>
+                      </div>
+
+                      {groupSubjects.length === 0 && (
+                        <p className="text-xs text-slate-400 mt-2">No subjects in this group yet. Add subjects using the dropdown above.</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )
       }
