@@ -54,6 +54,15 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
+// Validate ../../src/app/(dashboard)/academics/assignments/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/academics/assignments">> = Specific
+  const handler = {} as typeof import("../../src/app/(dashboard)/academics/assignments/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../src/app/(dashboard)/academics/class-sections/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/academics/class-sections">> = Specific
@@ -76,6 +85,15 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
 {
   type __IsExpected<Specific extends AppPageConfig<"/academics">> = Specific
   const handler = {} as typeof import("../../src/app/(dashboard)/academics/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../src/app/(dashboard)/academics/promotion/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/academics/promotion">> = Specific
+  const handler = {} as typeof import("../../src/app/(dashboard)/academics/promotion/page.js")
   type __Check = __IsExpected<typeof handler>
   // @ts-ignore
   type __Unused = __Check

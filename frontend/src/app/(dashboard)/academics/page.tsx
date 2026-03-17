@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { BookOpen, Calendar, Layout, Users, BookMarked, Layers } from 'lucide-react';
+import { BookOpen, Calendar, Layout, Users, BookMarked, Layers, GraduationCap, UserCheck } from 'lucide-react';
 
 const ACADEMIC_MODULES = [
   { label: 'Academic Years', desc: 'Manage sessions (2025-26, 2026-27)', href: '/academics/years', icon: Calendar, color: 'bg-blue-50 text-blue-600' },
@@ -10,6 +10,8 @@ const ACADEMIC_MODULES = [
   { label: 'Class-Sections', desc: 'Assign classes to sections per year', href: '/academics/class-sections', icon: Users, color: 'bg-orange-50 text-orange-600' },
   { label: 'Subjects', desc: 'Manage school subjects', href: '/academics/subjects', icon: BookOpen, color: 'bg-pink-50 text-pink-600' },
   { label: 'Subject Groups', desc: 'Science, Commerce, Arts streams', href: '/academics/subject-groups', icon: BookMarked, color: 'bg-amber-50 text-amber-600' },
+  { label: 'Teacher Assignments', desc: 'Assign subject teachers to class-sections', href: '/academics/assignments', icon: UserCheck, color: 'bg-teal-50 text-teal-600' },
+  { label: 'Student Promotion', desc: 'Bulk promote or detain students at year-end', href: '/academics/promotion', icon: GraduationCap, color: 'bg-rose-50 text-rose-600' },
 ];
 
 export default function AcademicsPage() {

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { BullModule } from '@nestjs/bullmq';
 
 // Entities
 import { AcademicYearEntity } from './entities/academic-year.entity';
@@ -29,10 +30,12 @@ import { SectionsService } from './endpoints/sections/service';
 import { ClassSectionsService } from './endpoints/class-sections/service';
 import { SubjectsService } from './endpoints/subjects/service';
 import { SubjectGroupsService } from './endpoints/subject-groups/service';
-import { PromotionsService } from './endpoints/promotions/service';
+import { PromotionsService, PROMOTION_QUEUE } from './endpoints/promotions/service';
+import { PromotionProcessor } from './endpoints/promotions/promotion.processor';
 
 @Module({
   imports: [
+    BullModule.registerQueue({ name: PROMOTION_QUEUE }),
     TypeOrmModule.forFeature([
       AcademicYearEntity,
       ClassEntity,
@@ -63,6 +66,7 @@ import { PromotionsService } from './endpoints/promotions/service';
     SubjectsService,
     SubjectGroupsService,
     PromotionsService,
+    PromotionProcessor,
   ],
   exports: [
     YearsService,

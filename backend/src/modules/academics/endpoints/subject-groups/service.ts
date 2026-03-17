@@ -7,6 +7,7 @@ import { SubjectEntity } from '../../entities/subject.entity';
 import { AuditService } from '../../../../modules/platform/audit/audit.service';
 import type { CreateSubjectGroupDto, UpdateSubjectGroupDto } from './dto/request.dto';
 import type { SubjectGroupDto } from './dto/response.dto';
+import type { SubjectDto } from '../subjects/dto/response.dto';
 import type { AuthUser } from '@schoolos/types';
 
 @Injectable()
@@ -36,9 +37,12 @@ export class SubjectGroupsService {
       const items = await this.itemRepo.find({ where: { subject_group_id: g.id, school_id: schoolId } });
       const subjects = await Promise.all(items.map(async (i) => {
         const s = await this.subjectRepo.findOne({ where: { id: i.subject_id, deleted_at: IsNull() } });
-        return s ? { id: s.id, school_id: s.school_id, name: s.name, code: s.code, type: s.type, created_at: s.created_at.toISOString(), updated_at: s.updated_at.toISOString() } : null;
+        if (!s) return null;
+        const mapped: SubjectDto = { id: s.id, school_id: s.school_id, name: s.name, code: s.code, type: s.type, created_at: s.created_at.toISOString(), updated_at: s.updated_at.toISOString() };
+        return mapped;
       }));
-      return this.toDto(g, subjects.filter(Boolean) as never);
+      const validSubjects = subjects.filter((s): s is SubjectDto => s !== null);
+      return this.toDto(g, validSubjects);
     }));
   }
 
@@ -76,7 +80,15 @@ export class SubjectGroupsService {
     await this.itemRepo.remove(item);
   }
 
-  private toDto(g: SubjectGroupEntity, subjects: unknown[]): SubjectGroupDto {
-    return { id: g.id, school_id: g.school_id, name: g.name, description: g.description, subjects: subjects as never, created_at: g.created_at.toISOString(), updated_at: g.updated_at.toISOString() };
+  private toDto(g: SubjectGroupEntity, subjects: SubjectDto[]): SubjectGroupDto {
+    return {
+      id: g.id,
+      school_id: g.school_id,
+      name: g.name,
+      description: g.description,
+      subjects,
+      created_at: g.created_at.toISOString(),
+      updated_at: g.updated_at.toISOString(),
+    };
   }
 }

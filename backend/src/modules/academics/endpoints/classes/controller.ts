@@ -22,32 +22,32 @@ export class ClassesController {
   constructor(private readonly classesService: ClassesService) {}
 
   @Post()
-  @RequirePermissions(PERMISSIONS.ACADEMICS_CLASS_CREATE)
+  @RequirePermissions(PERMISSIONS.ACADEMICS_CLASS_MANAGE)
   create(@Body() dto: CreateClassDto, @CurrentUser() user: AuthUser) {
     return this.classesService.create(dto, user);
   }
 
   @Get()
-  @RequirePermissions(PERMISSIONS.ACADEMICS_CLASS_READ)
+  @RequirePermissions(PERMISSIONS.ACADEMICS_CLASS_MANAGE)
   findAll(@CurrentSchool() schoolId: string) {
     return this.classesService.findAll(schoolId);
   }
 
   @Get(':id')
-  @RequirePermissions(PERMISSIONS.ACADEMICS_CLASS_READ)
+  @RequirePermissions(PERMISSIONS.ACADEMICS_CLASS_MANAGE)
   findOne(@Param('id') id: string, @CurrentSchool() schoolId: string) {
     return this.classesService.findOne(id, schoolId);
   }
 
   @Patch(':id')
-  @RequirePermissions(PERMISSIONS.ACADEMICS_CLASS_UPDATE)
+  @RequirePermissions(PERMISSIONS.ACADEMICS_CLASS_MANAGE)
   update(@Param('id') id: string, @Body() dto: UpdateClassDto, @CurrentUser() user: AuthUser) {
     return this.classesService.update(id, dto, user);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @RequirePermissions(PERMISSIONS.ACADEMICS_CLASS_DELETE)
+  @RequirePermissions(PERMISSIONS.ACADEMICS_CLASS_MANAGE)
   remove(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     return this.classesService.remove(id, user);
   }

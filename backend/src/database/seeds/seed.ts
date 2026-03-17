@@ -26,7 +26,9 @@ import { PermissionEntity } from '../../modules/platform/permissions/entities/pe
 import { AcademicYearEntity } from '../../modules/academics/entities/academic-year.entity';
 import { ClassEntity } from '../../modules/academics/entities/class.entity';
 import { SectionEntity } from '../../modules/academics/entities/section.entity';
+import { ClassSectionEntity } from '../../modules/academics/entities/class-section.entity';
 import { SubjectEntity } from '../../modules/academics/entities/subject.entity';
+import { ClassSectionSubjectEntity } from '../../modules/academics/entities/class-section-subject.entity';
 import { join } from 'path';
 
 if (process.env.NODE_ENV === 'production') {
@@ -170,10 +172,14 @@ async function seed(): Promise<void> {
     console.log(`✓ Role permissions seeded: ${totalInserted} new entries`);
 
     // ── Seed academic data ──────────────────────────────────────────────────
+    // Spec: 1 academic year (2025-26, current), 3 classes, 2 sections each,
+    //       5 core subjects, all wired into class-sections.
     const yearRepo = dataSource.getRepository(AcademicYearEntity);
     const classRepo = dataSource.getRepository(ClassEntity);
     const sectionRepo = dataSource.getRepository(SectionEntity);
+    const classSectionRepo = dataSource.getRepository(ClassSectionEntity);
     const subjectRepo = dataSource.getRepository(SubjectEntity);
+    const classSectionSubjectRepo = dataSource.getRepository(ClassSectionSubjectEntity);
 
     let academicYear = await yearRepo.findOne({ where: { school_id: school.id, name: '2025-26' } });
     if (!academicYear) {
@@ -182,58 +188,94 @@ async function seed(): Promise<void> {
       console.log('✓ Academic year seeded: 2025-26');
     }
 
-    const classNames = [
-      { name: 'Grade 1', order_index: 1 }, { name: 'Grade 2', order_index: 2 },
-      { name: 'Grade 3', order_index: 3 }, { name: 'Grade 4', order_index: 4 },
-      { name: 'Grade 5', order_index: 5 }, { name: 'Grade 6', order_index: 6 },
-      { name: 'Grade 7', order_index: 7 }, { name: 'Grade 8', order_index: 8 },
-      { name: 'Grade 9', order_index: 9 }, { name: 'Grade 10', order_index: 10 },
-      { name: 'Grade 11', order_index: 11 }, { name: 'Grade 12', order_index: 12 },
+    // 3 demo classes
+    const classDefs = [
+      { name: 'Grade 1', order_index: 1 },
+      { name: 'Grade 2', order_index: 2 },
+      { name: 'Grade 3', order_index: 3 },
     ];
-    let classesInserted = 0;
-    for (const cls of classNames) {
-      const existing = await classRepo.findOne({ where: { school_id: school.id, name: cls.name } });
+    const savedClasses: ClassEntity[] = [];
+    for (const cls of classDefs) {
+      let existing = await classRepo.findOne({ where: { school_id: school.id, name: cls.name } });
       if (!existing) {
-        await classRepo.save(classRepo.create({ id: uuidv4(), school_id: school.id, name: cls.name, order_index: cls.order_index }));
-        classesInserted++;
+        existing = await classRepo.save(classRepo.create({ id: uuidv4(), school_id: school.id, name: cls.name, order_index: cls.order_index }));
+        console.log(`✓ Class seeded: ${cls.name}`);
       }
+      savedClasses.push(existing);
     }
-    if (classesInserted > 0) console.log(`✓ Classes seeded: ${classesInserted} grades`);
 
-    const sectionNames = ['A', 'B', 'C', 'D'];
-    let sectionsInserted = 0;
-    for (const name of sectionNames) {
-      const existing = await sectionRepo.findOne({ where: { school_id: school.id, name } });
+    // 2 sections each
+    const sectionDefs = ['A', 'B'];
+    const savedSections: SectionEntity[] = [];
+    for (const name of sectionDefs) {
+      let existing = await sectionRepo.findOne({ where: { school_id: school.id, name } });
       if (!existing) {
-        await sectionRepo.save(sectionRepo.create({ id: uuidv4(), school_id: school.id, name }));
-        sectionsInserted++;
+        existing = await sectionRepo.save(sectionRepo.create({ id: uuidv4(), school_id: school.id, name }));
+        console.log(`✓ Section seeded: ${name}`);
       }
+      savedSections.push(existing);
     }
-    if (sectionsInserted > 0) console.log(`✓ Sections seeded: ${sectionsInserted} sections`);
 
-    const subjects = [
+    // 5 core subjects
+    const subjectDefs = [
+      { name: 'English', code: 'ENG', type: 'core' as const },
       { name: 'Mathematics', code: 'MATH', type: 'core' as const },
-      { name: 'English Language', code: 'ENG', type: 'core' as const },
-      { name: 'Hindi', code: 'HIN', type: 'core' as const },
       { name: 'Science', code: 'SCI', type: 'core' as const },
-      { name: 'Social Science', code: 'SST', type: 'core' as const },
-      { name: 'Physics', code: 'PHY', type: 'core' as const },
-      { name: 'Chemistry', code: 'CHEM', type: 'core' as const },
-      { name: 'Biology', code: 'BIO', type: 'core' as const },
-      { name: 'Computer Science', code: 'CS', type: 'elective' as const },
-      { name: 'Physical Education', code: 'PE', type: 'activity' as const },
-      { name: 'Art & Craft', code: 'ART', type: 'activity' as const },
-      { name: 'Music', code: 'MUS', type: 'activity' as const },
+      { name: 'Social Studies', code: 'SST', type: 'core' as const },
+      { name: 'Hindi', code: 'HIN', type: 'core' as const },
     ];
-    let subjectsInserted = 0;
-    for (const subj of subjects) {
-      const existing = await subjectRepo.findOne({ where: { school_id: school.id, code: subj.code } });
+    const savedSubjects: SubjectEntity[] = [];
+    for (const subj of subjectDefs) {
+      let existing = await subjectRepo.findOne({ where: { school_id: school.id, code: subj.code } });
       if (!existing) {
-        await subjectRepo.save(subjectRepo.create({ id: uuidv4(), school_id: school.id, name: subj.name, code: subj.code, type: subj.type }));
-        subjectsInserted++;
+        existing = await subjectRepo.save(subjectRepo.create({ id: uuidv4(), school_id: school.id, name: subj.name, code: subj.code, type: subj.type }));
+        console.log(`✓ Subject seeded: ${subj.name}`);
+      }
+      savedSubjects.push(existing);
+    }
+
+    // Wire class-sections (3 classes × 2 sections = 6 class-sections)
+    const savedClassSections: ClassSectionEntity[] = [];
+    for (const cls of savedClasses) {
+      for (const sec of savedSections) {
+        let existing = await classSectionRepo.findOne({
+          where: { school_id: school.id, class_id: cls.id, section_id: sec.id, academic_year_id: academicYear.id },
+        });
+        if (!existing) {
+          existing = await classSectionRepo.save(classSectionRepo.create({
+            id: uuidv4(),
+            school_id: school.id,
+            class_id: cls.id,
+            section_id: sec.id,
+            academic_year_id: academicYear.id,
+            capacity: 40,
+            room_no: null,
+          }));
+          console.log(`✓ Class-section seeded: ${cls.name}-${sec.name}`);
+        }
+        savedClassSections.push(existing);
       }
     }
-    if (subjectsInserted > 0) console.log(`✓ Subjects seeded: ${subjectsInserted} subjects`);
+
+    // Assign all 5 subjects to each class-section
+    let csSubjectsInserted = 0;
+    for (const cs of savedClassSections) {
+      for (const subj of savedSubjects) {
+        const existing = await classSectionSubjectRepo.findOne({
+          where: { class_section_id: cs.id, subject_id: subj.id },
+        });
+        if (!existing) {
+          await classSectionSubjectRepo.save(classSectionSubjectRepo.create({
+            id: uuidv4(),
+            school_id: school.id,
+            class_section_id: cs.id,
+            subject_id: subj.id,
+          }));
+          csSubjectsInserted++;
+        }
+      }
+    }
+    if (csSubjectsInserted > 0) console.log(`✓ Class-section subjects seeded: ${csSubjectsInserted} assignments`);
 
     console.log('\n✅ Seed complete!');
     console.log('─────────────────────────────────────────');

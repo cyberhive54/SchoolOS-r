@@ -1,5 +1,6 @@
-export interface PromotionResultDto {
-  promoted: number;
-  failed: number;
-  errors: Array<{ student_id: string; reason: string }>;
+export interface PromotionJobDto {
+  job_id: string;
+  status: 'queued';
+  total: number;
+  message: string;
 }
