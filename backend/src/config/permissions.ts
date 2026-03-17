@@ -36,6 +36,13 @@ export const PERMISSIONS = {
   ACADEMICS_SUBJECT_WRITE: 'academics.subject.write',
   ACADEMICS_TIMETABLE_READ: 'academics.timetable.read',
   ACADEMICS_TIMETABLE_WRITE: 'academics.timetable.write',
+  // Phase 2 — Academics module
+  ACADEMICS_YEAR_MANAGE: 'academics.year.manage',
+  ACADEMICS_SECTION_MANAGE: 'academics.section.manage',
+  ACADEMICS_CLASS_SECTION_MANAGE: 'academics.class_section.manage',
+  ACADEMICS_SUBJECT_GROUP_MANAGE: 'academics.subject_group.manage',
+  ACADEMICS_TEACHER_ASSIGNMENT_MANAGE: 'academics.teacher_assignment.manage',
+  ACADEMICS_PROMOTION_MANAGE: 'academics.promotion.manage',
 
   // ── Attendance ────────────────────────────────────────────────────────────
   ATTENDANCE_MARK: 'attendance.attendance.mark',
@@ -120,6 +127,12 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, Permission[]> = {
     PERMISSIONS.ACADEMICS_SUBJECT_WRITE,
     PERMISSIONS.ACADEMICS_TIMETABLE_READ,
     PERMISSIONS.ACADEMICS_TIMETABLE_WRITE,
+    PERMISSIONS.ACADEMICS_YEAR_MANAGE,
+    PERMISSIONS.ACADEMICS_SECTION_MANAGE,
+    PERMISSIONS.ACADEMICS_CLASS_SECTION_MANAGE,
+    PERMISSIONS.ACADEMICS_SUBJECT_GROUP_MANAGE,
+    PERMISSIONS.ACADEMICS_TEACHER_ASSIGNMENT_MANAGE,
+    PERMISSIONS.ACADEMICS_PROMOTION_MANAGE,
     PERMISSIONS.ATTENDANCE_MARK,
     PERMISSIONS.ATTENDANCE_READ,
     PERMISSIONS.ATTENDANCE_REPORT,

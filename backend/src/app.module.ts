@@ -18,6 +18,7 @@ import { SchoolsModule } from './modules/schools/schools.module';
 import { AuditModule } from './modules/platform/audit/audit.module';
 import { PermissionsModule } from './modules/platform/permissions/permissions.module';
 import { HealthModule } from './modules/health/health.module';
+import { AcademicsModule } from './modules/academics/academics.module';
 import { getTypeOrmConfig } from './config/database.config';
 import { getRedisConfig } from './config/redis.config';
 
@@ -116,6 +117,7 @@ const EnvSchema = z.object({
     UsersModule,
     SchoolsModule,
     AuthModule,
+    AcademicsModule,
   ],
   providers: [
     // ── Global ResponseTransformInterceptor (via DI — Reflector injected) ─

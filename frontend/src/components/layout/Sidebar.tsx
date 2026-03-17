@@ -41,7 +41,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     group: 'Academic Operations',
     items: [
-      { label: 'Academics', href: '/academics', icon: '📚', active: false },
+      { label: 'Academics', href: '/academics', icon: '📚', active: true },
       { label: 'Attendance', href: '/attendance', icon: '✓', active: false },
       { label: 'Examinations', href: '/exams', icon: '📝', active: false },
     ],

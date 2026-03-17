@@ -54,6 +54,69 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
+// Validate ../../src/app/(dashboard)/academics/class-sections/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/academics/class-sections">> = Specific
+  const handler = {} as typeof import("../../src/app/(dashboard)/academics/class-sections/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../src/app/(dashboard)/academics/classes/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/academics/classes">> = Specific
+  const handler = {} as typeof import("../../src/app/(dashboard)/academics/classes/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../src/app/(dashboard)/academics/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/academics">> = Specific
+  const handler = {} as typeof import("../../src/app/(dashboard)/academics/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../src/app/(dashboard)/academics/sections/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/academics/sections">> = Specific
+  const handler = {} as typeof import("../../src/app/(dashboard)/academics/sections/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../src/app/(dashboard)/academics/subject-groups/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/academics/subject-groups">> = Specific
+  const handler = {} as typeof import("../../src/app/(dashboard)/academics/subject-groups/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../src/app/(dashboard)/academics/subjects/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/academics/subjects">> = Specific
+  const handler = {} as typeof import("../../src/app/(dashboard)/academics/subjects/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../src/app/(dashboard)/academics/years/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/academics/years">> = Specific
+  const handler = {} as typeof import("../../src/app/(dashboard)/academics/years/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../src/app/(dashboard)/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/">> = Specific

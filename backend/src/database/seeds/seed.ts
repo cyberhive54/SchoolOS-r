@@ -23,6 +23,10 @@ import { UserEntity } from '../../modules/users/entities/user.entity';
 import { SchoolMembershipEntity } from '../../modules/users/entities/school-membership.entity';
 import { RolePermissionEntity } from '../../modules/platform/permissions/entities/role-permission.entity';
 import { PermissionEntity } from '../../modules/platform/permissions/entities/permission.entity';
+import { AcademicYearEntity } from '../../modules/academics/entities/academic-year.entity';
+import { ClassEntity } from '../../modules/academics/entities/class.entity';
+import { SectionEntity } from '../../modules/academics/entities/section.entity';
+import { SubjectEntity } from '../../modules/academics/entities/subject.entity';
 import { join } from 'path';
 
 if (process.env.NODE_ENV === 'production') {
@@ -164,6 +168,72 @@ async function seed(): Promise<void> {
       }
     }
     console.log(`✓ Role permissions seeded: ${totalInserted} new entries`);
+
+    // ── Seed academic data ──────────────────────────────────────────────────
+    const yearRepo = dataSource.getRepository(AcademicYearEntity);
+    const classRepo = dataSource.getRepository(ClassEntity);
+    const sectionRepo = dataSource.getRepository(SectionEntity);
+    const subjectRepo = dataSource.getRepository(SubjectEntity);
+
+    let academicYear = await yearRepo.findOne({ where: { school_id: school.id, name: '2025-26' } });
+    if (!academicYear) {
+      academicYear = yearRepo.create({ id: uuidv4(), school_id: school.id, name: '2025-26', start_date: '2025-04-01', end_date: '2026-03-31', is_current: true });
+      await yearRepo.save(academicYear);
+      console.log('✓ Academic year seeded: 2025-26');
+    }
+
+    const classNames = [
+      { name: 'Grade 1', order_index: 1 }, { name: 'Grade 2', order_index: 2 },
+      { name: 'Grade 3', order_index: 3 }, { name: 'Grade 4', order_index: 4 },
+      { name: 'Grade 5', order_index: 5 }, { name: 'Grade 6', order_index: 6 },
+      { name: 'Grade 7', order_index: 7 }, { name: 'Grade 8', order_index: 8 },
+      { name: 'Grade 9', order_index: 9 }, { name: 'Grade 10', order_index: 10 },
+      { name: 'Grade 11', order_index: 11 }, { name: 'Grade 12', order_index: 12 },
+    ];
+    let classesInserted = 0;
+    for (const cls of classNames) {
+      const existing = await classRepo.findOne({ where: { school_id: school.id, name: cls.name } });
+      if (!existing) {
+        await classRepo.save(classRepo.create({ id: uuidv4(), school_id: school.id, name: cls.name, order_index: cls.order_index }));
+        classesInserted++;
+      }
+    }
+    if (classesInserted > 0) console.log(`✓ Classes seeded: ${classesInserted} grades`);
+
+    const sectionNames = ['A', 'B', 'C', 'D'];
+    let sectionsInserted = 0;
+    for (const name of sectionNames) {
+      const existing = await sectionRepo.findOne({ where: { school_id: school.id, name } });
+      if (!existing) {
+        await sectionRepo.save(sectionRepo.create({ id: uuidv4(), school_id: school.id, name }));
+        sectionsInserted++;
+      }
+    }
+    if (sectionsInserted > 0) console.log(`✓ Sections seeded: ${sectionsInserted} sections`);
+
+    const subjects = [
+      { name: 'Mathematics', code: 'MATH', type: 'core' as const },
+      { name: 'English Language', code: 'ENG', type: 'core' as const },
+      { name: 'Hindi', code: 'HIN', type: 'core' as const },
+      { name: 'Science', code: 'SCI', type: 'core' as const },
+      { name: 'Social Science', code: 'SST', type: 'core' as const },
+      { name: 'Physics', code: 'PHY', type: 'core' as const },
+      { name: 'Chemistry', code: 'CHEM', type: 'core' as const },
+      { name: 'Biology', code: 'BIO', type: 'core' as const },
+      { name: 'Computer Science', code: 'CS', type: 'elective' as const },
+      { name: 'Physical Education', code: 'PE', type: 'activity' as const },
+      { name: 'Art & Craft', code: 'ART', type: 'activity' as const },
+      { name: 'Music', code: 'MUS', type: 'activity' as const },
+    ];
+    let subjectsInserted = 0;
+    for (const subj of subjects) {
+      const existing = await subjectRepo.findOne({ where: { school_id: school.id, code: subj.code } });
+      if (!existing) {
+        await subjectRepo.save(subjectRepo.create({ id: uuidv4(), school_id: school.id, name: subj.name, code: subj.code, type: subj.type }));
+        subjectsInserted++;
+      }
+    }
+    if (subjectsInserted > 0) console.log(`✓ Subjects seeded: ${subjectsInserted} subjects`);
 
     console.log('\n✅ Seed complete!');
     console.log('─────────────────────────────────────────');
