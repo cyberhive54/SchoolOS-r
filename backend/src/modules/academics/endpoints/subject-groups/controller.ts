@@ -18,7 +18,7 @@ export class SubjectGroupsController {
   }
 
   @Get()
-  @RequirePermissions(PERMISSIONS.ACADEMICS_SUBJECT_READ)
+  @RequirePermissions(PERMISSIONS.ACADEMICS_SUBJECT_GROUP_MANAGE)
   findAll(@CurrentSchool() schoolId: string) {
     return this.subjectGroupsService.findAll(schoolId);
   }

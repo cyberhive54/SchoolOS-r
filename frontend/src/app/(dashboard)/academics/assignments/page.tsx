@@ -11,7 +11,7 @@ type AcademicYear = { id: string; name: string; is_current: boolean };
 type ClassSection = { id: string; class_id: string; section_id: string; class_name?: string; section_name?: string };
 type Subject = { id: string; name: string; code: string };
 type StaffMember = { user_id: string; first_name: string; last_name: string; email: string; role: string };
-type Assignment = { class_section_id: string; subject_id: string; user_id: string };
+type Assignment = { id: string; class_section_id: string; subject_id: string; user_id: string };
 
 const MANAGE_ROLES = ['super_admin', 'admin'];
 
@@ -195,10 +195,7 @@ export default function AssignmentsPage() {
         { subject_id: subjectId, user_id: userId },
       );
       toast.success('Teacher assigned.');
-      setAssignments((prev) => {
-        const filtered = prev.filter((a) => !(a.class_section_id === classSectionId && a.subject_id === subjectId));
-        return [...filtered, { class_section_id: classSectionId, subject_id: subjectId, user_id: userId }];
-      });
+      if (selectedYearId) await loadAssignments(selectedYearId);
     } catch {
       toast.error('Failed to assign teacher.');
     } finally {
@@ -208,10 +205,14 @@ export default function AssignmentsPage() {
 
   const handleRemove = async (classSectionId: string, subjectId: string) => {
     const key = `${classSectionId}-${subjectId}`;
+    const assignment = assignments.find(
+      (a) => a.class_section_id === classSectionId && a.subject_id === subjectId,
+    );
+    if (!assignment) return;
     setSaving(key);
     try {
       await apiClient.delete(
-        `/academics/class-sections/${classSectionId}/subject-teachers/${subjectId}`,
+        `/academics/class-sections/${classSectionId}/subject-teachers/${assignment.id}`,
       );
       toast.success('Assignment removed.');
       setAssignments((prev) =>

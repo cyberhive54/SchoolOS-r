@@ -2,7 +2,6 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
-  BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -43,6 +42,16 @@ export class ClassSectionsService {
   ) {}
 
   async create(dto: CreateClassSectionDto, user: AuthUser): Promise<ClassSectionDto> {
+    // Tenant-scope validation: referenced FKs must belong to the same school
+    const [cls, section, year] = await Promise.all([
+      this.classRepo.findOne({ where: { id: dto.class_id, school_id: user.school_id } }),
+      this.sectionRepo.findOne({ where: { id: dto.section_id, school_id: user.school_id } }),
+      this.yearRepo.findOne({ where: { id: dto.academic_year_id, school_id: user.school_id } }),
+    ]);
+    if (!cls) throw new NotFoundException({ error: { code: 'NOT_FOUND', message: 'Class not found in this school.' } });
+    if (!section) throw new NotFoundException({ error: { code: 'NOT_FOUND', message: 'Section not found in this school.' } });
+    if (!year) throw new NotFoundException({ error: { code: 'NOT_FOUND', message: 'Academic year not found in this school.' } });
+
     const existing = await this.cSectionRepo.findOne({
       where: {
         school_id: user.school_id,
@@ -168,12 +177,12 @@ export class ClassSectionsService {
   }
 
   /**
-   * Remove a subject teacher assignment by subject_id (not the assignment's own UUID).
-   * The `subjectIdOrAssignmentId` param is interpreted as a subject_id for scoped removal.
+   * Remove a subject teacher assignment by the assignment's own UUID (assignmentId).
+   * The class_section_id (id) is scoped for tenant safety.
    */
-  async removeSubjectTeacher(id: string, subjectId: string, user: AuthUser): Promise<void> {
+  async removeSubjectTeacher(id: string, assignmentId: string, user: AuthUser): Promise<void> {
     const item = await this.tsaRepo.findOne({
-      where: { school_id: user.school_id, class_section_id: id, subject_id: subjectId },
+      where: { id: assignmentId, school_id: user.school_id, class_section_id: id },
     });
     if (!item) {
       throw new NotFoundException({ error: { code: 'NOT_FOUND', message: 'Assignment not found.' } });
@@ -183,11 +192,12 @@ export class ClassSectionsService {
 
   /**
    * Bulk list of all subject-teacher assignments for a school, optionally filtered by academic year.
+   * Returns assignment id so clients can pass it to DELETE /:id/subject-teachers/:assignmentId.
    */
   async listAllSubjectTeachers(
     schoolId: string,
     filters: { academic_year_id?: string },
-  ): Promise<{ class_section_id: string; subject_id: string; user_id: string }[]> {
+  ): Promise<{ id: string; class_section_id: string; subject_id: string; user_id: string }[]> {
     const qb = this.tsaRepo
       .createQueryBuilder('tsa')
       .where('tsa.school_id = :school_id', { school_id: schoolId });
@@ -203,6 +213,7 @@ export class ClassSectionsService {
 
     const rows = await qb.getMany();
     return rows.map((r) => ({
+      id: r.id,
       class_section_id: r.class_section_id,
       subject_id: r.subject_id,
       user_id: r.user_id,
