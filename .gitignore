@@ -41,9 +41,15 @@ testem.log
 .DS_Store
 Thumbs.db
 
-.cursor/rules/nx-rules.mdc
-.github/instructions/nx.instructions.md
-
-# Replit
+# Replit — platform files (do not push to GitHub)
 .cache/
 .local/
+.upm/
+.agents/
+.config/
+.replit
+replit.md
+attached_assets/
+
+# AI agent run logs (Replit-internal)
+Progress-track/ai-runs/
