@@ -38,7 +38,7 @@ cd ..
 sleep 3
 echo "Backend PID: $BACKEND_PID"
 
-# --- Start Next.js frontend in foreground (port 5000) ---
+# --- Start Next.js frontend in foreground (port 5000 on Replit) ---
 echo "Starting Next.js frontend on port 5000..."
 cd frontend
-pnpm run dev
+PORT=5000 pnpm run dev
