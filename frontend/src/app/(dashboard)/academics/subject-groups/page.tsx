@@ -17,7 +17,7 @@ interface SubjectGroup {
   id: string;
   name: string;
   description: string | null;
-  items?: { subject_id: string; subject: SubjectItem }[];
+  subjects?: SubjectItem[];
 }
 
 function SkeletonCard() {
@@ -122,7 +122,7 @@ export default function SubjectGroupsPage() {
   }
 
   function getAvailableSubjects(group: SubjectGroup) {
-    const assignedIds = new Set((group.items ?? []).map((i) => i.subject_id));
+    const assignedIds = new Set((group.subjects ?? []).map((s) => s.id));
     return allSubjects.filter((s) => !assignedIds.has(s.id));
   }
 
@@ -176,7 +176,7 @@ export default function SubjectGroupsPage() {
           <div className="space-y-3">
             {groups.map((g) => {
               const available = getAvailableSubjects(g);
-              const groupSubjects = (g.items ?? []).map((i) => i.subject);
+              const groupSubjects = g.subjects ?? [];
               return (
                 <div key={g.id} className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
                   <div className="flex items-center gap-3 p-4">
@@ -187,7 +187,7 @@ export default function SubjectGroupsPage() {
                       <p className="font-semibold text-slate-900">{g.name}</p>
                       {g.description && <p className="text-xs text-slate-500 mt-0.5 truncate">{g.description}</p>}
                     </div>
-                    <span className="text-xs text-slate-400 mr-2">{groupSubjects.length} subjects</span>
+                    <span className="text-xs text-slate-400 mr-2">{(g.subjects ?? []).length} subjects</span>
                     <div className="flex items-center gap-1">
                       <button onClick={() => openEdit(g)} className="p-1.5 rounded hover:bg-slate-100 text-slate-500"><Pencil size={14} /></button>
                       {deleteId === g.id
